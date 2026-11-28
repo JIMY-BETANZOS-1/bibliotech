@@ -47,7 +47,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Análisis SonarCloud y quality gate
-        if: ${{ env.SONAR_TOKEN != '' }}
+        # El plan Free de SonarCloud solo analiza la rama principal y los pull requests:
+        # en un push a feature/* o develop el quality gate falla con
+        # "Organization is not allowed to access data from non main branches".
+        if: ${{ env.SONAR_TOKEN != '' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
         working-directory: backend
         run: >
           mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
