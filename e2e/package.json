@@ -1,0 +1,14 @@
+{
+  "name": "bibliotech-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pruebas E2E (Cypress) de BiblioTech",
+  "scripts": {
+    "abrir": "cypress open",
+    "test": "cypress run"
+  },
+  "devDependencies": {
+    "cypress": "^16.1.0",
+    "typescript": "~6.0.2"
+  }
+}
