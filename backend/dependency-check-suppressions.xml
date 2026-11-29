@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Supresiones revisadas de OWASP Dependency-Check. Cada una documenta por qué es un falso positivo
+     y vence en una fecha para obligar a revisarla de nuevo. -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-06-30Z">
+        <notes><![CDATA[
+        CVE-2022-31691 afecta a Spring Tools 4 para Eclipse y a extensiones de VS Code (edicion de YAML con SnakeYAML),
+        no a Spring Boot. Dependency-Check lo asocia a spring-boot-devtools por el CPE generico vmware:spring_boot.
+        Ademas, devtools es <optional>/runtime y spring-boot-maven-plugin lo excluye del jar ejecutable:
+        no viaja en la imagen de produccion. Falso positivo revisado el 29/11/2026.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-devtools@.*$</packageUrl>
+        <cve>CVE-2022-31691</cve>
+    </suppress>
+</suppressions>
