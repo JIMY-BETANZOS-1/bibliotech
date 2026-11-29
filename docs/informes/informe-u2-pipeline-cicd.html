@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe U2 · Pipeline CI/CD y despliegue con contenedores · BiblioTech</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="portada">
+  <div>
+    <div class="u">UNIVERSIDAD PERUANA UNIÓN</div>
+    <div class="f">Facultad de Ingeniería y Arquitectura</div>
+    <img src="recursos/logo-upeu.png" alt="Logo UPeU">
+    <div class="ep">E.P. Ingeniería de Sistemas</div>
+    <div class="curso">PRUEBAS Y DESPLIEGUE DEL SOFTWARE</div>
+    <div class="prod">PRODUCTO ACADÉMICO · UNIDAD 2</div>
+    <div class="tit">Pipeline CI/CD y despliegue con contenedores — BiblioTech</div>
+  </div>
+  <table>
+    <tr><td>Estudiante</td><td>Chatta Betanzos, Jimy Alexander</td></tr>
+    <tr><td>Grupo</td><td>C7-GU</td></tr>
+    <tr><td>Docente</td><td>M.C. Ing. Dayvis Víctor Farfan Gavancho</td></tr>
+    <tr><td>Repositorio</td><td><a href="https://github.com/JIMY-BETANZOS-1/bibliotech">https://github.com/JIMY-BETANZOS-1/bibliotech</a></td></tr>
+    <tr><td>URL pública (HTTPS)</td><td><a href="https://bibliotech-frontend-kpnx.onrender.com">https://bibliotech-frontend-kpnx.onrender.com</a></td></tr>
+    <tr><td>Versión</td><td><code>v1.0.0</code> · imágenes <code>ghcr.io/jimy-betanzos-1/bibliotech-{backend,frontend}:1.0.0</code></td></tr>
+  </table>
+  <div class="fecha">Noviembre de 2026</div>
+</section>
+
+<!-- ============ 1. DIAGRAMA ============ -->
+<section class="salto">
+<h1>1. Diagrama del pipeline: del commit al despliegue</h1>
+<figure style="margin-top:2px">
+<svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+  <defs><marker id="f" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#002b5c"/></marker></defs>
+  <g stroke="#002b5c" stroke-width="1.6" fill="none" marker-end="url(#f)">
+    <line x1="118" y1="55" x2="140" y2="55"/><line x1="258" y1="55" x2="280" y2="55"/><line x1="458" y1="55" x2="480" y2="55"/><line x1="618" y1="55" x2="640" y2="55"/>
+    <path d="M700,92 V125 H60 V160"/>
+    <line x1="118" y1="200" x2="140" y2="200"/><line x1="278" y1="200" x2="300" y2="200"/><line x1="438" y1="200" x2="460" y2="200"/><line x1="598" y1="200" x2="620" y2="200"/>
+  </g>
+  <!-- fila 1 -->
+  <rect x="4" y="18" width="114" height="74" rx="6" fill="#eef2f7" stroke="#002b5c"/>
+  <text x="61" y="36" text-anchor="middle" font-weight="700">1 · Commit</text>
+  <text x="61" y="52" text-anchor="middle">Git · rama</text><text x="61" y="65" text-anchor="middle">feature/*</text><text x="61" y="80" text-anchor="middle" font-size="9">git push</text>
+  <rect x="142" y="18" width="116" height="74" rx="6" fill="#eef2f7" stroke="#002b5c"/>
+  <text x="200" y="36" text-anchor="middle" font-weight="700">2 · Pull request</text>
+  <text x="200" y="52" text-anchor="middle">GitHub</text><text x="200" y="65" text-anchor="middle">→ develop / → main</text><text x="200" y="80" text-anchor="middle" font-size="9">autorrevisión + checklist</text>
+  <rect x="282" y="10" width="176" height="90" rx="6" fill="#fff8e1" stroke="#f2a900" stroke-width="1.6"/>
+  <text x="370" y="27" text-anchor="middle" font-weight="700">3 · CI (ci.yml) · GitHub Actions</text>
+  <text x="370" y="43" text-anchor="middle">Backend: Maven · JUnit 5 · Mockito</text>
+  <text x="370" y="56" text-anchor="middle">JaCoCo ≥ 80 % · caché Maven</text>
+  <text x="370" y="70" text-anchor="middle">Frontend: ESLint · ng test · ng build</text>
+  <text x="370" y="83" text-anchor="middle">caché npm</text>
+  <text x="370" y="96" text-anchor="middle" font-size="9" fill="#555">push y pull_request</text>
+  <rect x="482" y="18" width="136" height="74" rx="6" fill="#fff8e1" stroke="#f2a900" stroke-width="1.6"/>
+  <text x="550" y="36" text-anchor="middle" font-weight="700">4 · Análisis estático</text>
+  <text x="550" y="52" text-anchor="middle">SonarCloud</text><text x="550" y="65" text-anchor="middle">quality gate</text><text x="550" y="80" text-anchor="middle" font-size="9">(PR y main)</text>
+  <rect x="642" y="18" width="114" height="74" rx="6" fill="#eef2f7" stroke="#002b5c"/>
+  <text x="699" y="36" text-anchor="middle" font-weight="700">5 · Merge</text>
+  <text x="699" y="52" text-anchor="middle">main protegida</text><text x="699" y="65" text-anchor="middle">checks en verde</text><text x="699" y="80" text-anchor="middle" font-size="9">+ tag v1.0.0</text>
+  <text x="380" y="120" text-anchor="middle" font-size="9" fill="#555">push a main o etiqueta v*.*.* dispara cd.yml</text>
+  <!-- fila 2 -->
+  <rect x="4" y="162" width="114" height="76" rx="6" fill="#e8f5e9" stroke="#1a7f37" stroke-width="1.6"/>
+  <text x="61" y="180" text-anchor="middle" font-weight="700">6 · Build imagen</text>
+  <text x="61" y="196" text-anchor="middle">Docker Buildx</text><text x="61" y="209" text-anchor="middle">multi-stage</text><text x="61" y="224" text-anchor="middle" font-size="9">caché type=gha</text>
+  <rect x="142" y="162" width="136" height="76" rx="6" fill="#e8f5e9" stroke="#1a7f37" stroke-width="1.6"/>
+  <text x="210" y="180" text-anchor="middle" font-weight="700">7 · Publicar</text>
+  <text x="210" y="196" text-anchor="middle">GHCR (GITHUB_TOKEN)</text><text x="210" y="209" text-anchor="middle">:1.0.0 · :latest</text><text x="210" y="224" text-anchor="middle" font-size="9">:main-&lt;sha7&gt;</text>
+  <rect x="302" y="162" width="136" height="76" rx="6" fill="#e8f5e9" stroke="#1a7f37" stroke-width="1.6"/>
+  <text x="370" y="180" text-anchor="middle" font-weight="700">8 · Desplegar</text>
+  <text x="370" y="196" text-anchor="middle">Render Deploy Hooks</text><text x="370" y="209" text-anchor="middle">(GitHub Secrets)</text><text x="370" y="224" text-anchor="middle" font-size="9">rolling + health check</text>
+  <rect x="462" y="162" width="136" height="76" rx="6" fill="#e8f5e9" stroke="#1a7f37" stroke-width="1.6"/>
+  <text x="530" y="180" text-anchor="middle" font-weight="700">9 · Verificar</text>
+  <text x="530" y="196" text-anchor="middle">curl HTTPS</text><text x="530" y="209" text-anchor="middle">URL_PUBLICA/</text><text x="530" y="224" text-anchor="middle" font-size="9">y /api/libros</text>
+  <rect x="622" y="150" width="134" height="100" rx="6" fill="#002b5c"/>
+  <text x="689" y="168" text-anchor="middle" font-weight="700" fill="#fff">Producción · Render</text>
+  <text x="689" y="185" text-anchor="middle" fill="#fff">nginx + Angular</text><text x="689" y="199" text-anchor="middle" fill="#fff">Spring Boot (prod)</text>
+  <text x="689" y="213" text-anchor="middle" fill="#fff">PostgreSQL 18</text><text x="689" y="231" text-anchor="middle" fill="#f2a900" font-size="9">HTTPS (TLS 1.3)</text>
+  <!-- transversales -->
+  <rect x="4" y="262" width="752" height="34" rx="6" fill="#f5f5f5" stroke="#999" stroke-dasharray="4 3"/>
+  <text x="380" y="276" text-anchor="middle" font-weight="700">Transversal</text>
+  <text x="380" y="290" text-anchor="middle">seguridad.yml (OWASP Dependency-Check, semanal y manual) · Dependabot (semanal) · JMeter (plan en performance/) · Docker Compose local (.env)</text>
+</svg>
+<figcaption>Figura 1. Pipeline de BiblioTech con la herramienta de cada etapa (amarillo: integración continua; verde: entrega continua).</figcaption>
+</figure>
+
+<!-- ============ 2. RAMAS ============ -->
+<h1>2. Política de ramas y revisión</h1>
+<div class="dos">
+<div>
+<table>
+<tr><th>Rama</th><th>Regla (Git Flow simplificado)</th></tr>
+<tr><td><code>main</code></td><td>Producción. <b>Protegida</b>: solo por PR, con los checks de Backend y Frontend en verde y rama actualizada (<i>strict</i>), sin force push ni borrado, y la regla aplica también al administrador. Cada merge dispara <code>cd.yml</code>.</td></tr>
+<tr><td><code>develop</code></td><td>Integración. Recibe los <code>feature/*</code> por PR.</td></tr>
+<tr><td><code>feature/&lt;tema&gt;</code></td><td>Una rama por cambio (<code>feature/proyecto-u1-u2</code>, <code>feature/evidencias-informes</code>, <code>feature/informes</code>).</td></tr>
+<tr><td>Etiquetas</td><td>Versionado semántico <code>vMAYOR.MENOR.PARCHE</code> sobre <code>main</code> (<code>v1.0.0</code>).</td></tr>
+</table>
+<p style="font-size:9pt"><b>Criterios de aprobación de un PR</b> (lista en <code>docs/politica-ramas.md</code>, marcada en cada PR):
+☑ CI en verde · ☑ pruebas nuevas o actualizadas · ☑ sin secretos en el diff · ☑ cobertura ≥ 80 % · ☑ descripción clara.
+El proyecto es <b>individual</b>, así que se aplica una <b>autorrevisión documentada</b> en cada PR: un comentario de revisión con la lista y las observaciones,
+y revisión de <i>Files changed</i> antes de fusionar. Ejemplo de observación útil (PR #3): “el push a feature/* fallaba en SonarCloud por el plan Free; se limita el paso a pull_request y main”.</p>
+</div>
+<figure style="margin-top:0"><img src="../capturas/u2-proteccion-main.png"><figcaption>Figura 2. Reglas de protección activas en <code>main</code>.</figcaption></figure>
+</div>
+<figure><img src="../capturas/u2-pull-requests.png" style="width:92%"><figcaption>Figura 3. Pull requests del flujo, todos fusionados por PR (los PR automáticos de Dependabot se tratan en la sección 6.2).</figcaption></figure>
+<figure><img src="../capturas/u2-git-graph.png" style="width:88%"><figcaption>Figura 4. <code>git log --graph --oneline --all</code>: feature/* → develop (PR #2, #3) → main (PR #4) con la etiqueta v1.0.0 (se excluyen las ramas automáticas de Dependabot).</figcaption></figure>
+
+<!-- ============ 3. CI ============ -->
+<h1>3. Integración continua (<code>.github/workflows/ci.yml</code>)</h1>
+<p>Se ejecuta en cada <i>push</i> a <code>main</code>, <code>develop</code> y <code>feature/**</code>, y en cada <i>pull request</i> hacia <code>main</code> o <code>develop</code>.
+<code>concurrency</code> cancela ejecuciones obsoletas de la misma rama.</p>
+<table>
+<tr><th>Job</th><th>Pasos</th><th>Caché</th><th>Quality gate (falla el job si…)</th></tr>
+<tr><td><b>Backend</b> · compilar, probar, cobertura y SonarCloud</td><td>checkout → Java 21 Temurin → <code>mvn -B verify</code> (51 pruebas de la U1: JUnit, Mockito, @WebMvcTest, @SpringBootTest) → artefacto <code>jacoco-reporte</code> → <code>sonar:sonar</code> con <code>sonar.qualitygate.wait=true</code></td><td><code>setup-java</code> con <code>cache: maven</code> (clave <code>backend/pom.xml</code>)</td><td>falla una prueba, la cobertura es &lt; 80 % (<code>jacoco:check</code>) o el quality gate de SonarCloud no se aprueba</td></tr>
+<tr><td><b>Frontend</b> · ESLint, pruebas Angular y build</td><td>checkout → Node 22 → <code>npm ci</code> → <code>ng lint</code> → <code>ng test --watch=false --coverage</code> (19 pruebas) → <code>ng build</code></td><td><code>setup-node</code> con <code>cache: npm</code> (clave <code>package-lock.json</code>)</td><td>error de lint, una prueba falla o la compilación de producción falla</td></tr>
+</table>
+</section>
+
+<section>
+<div class="dos">
+<figure style="margin-top:0"><img src="../capturas/u2-ci-exitosa.png"><figcaption>Figura 5. Ejecución <b>exitosa</b> (#22, pull_request del PR #3): Backend y Frontend en verde.</figcaption></figure>
+<figure style="margin-top:0"><img src="../capturas/u2-ci-fallida.png"><figcaption>Figura 6. Ejecución <b>fallida</b> (#19, run 46203833789): falla el paso “Análisis SonarCloud y quality gate”.</figcaption></figure>
+</div>
+<table>
+<tr><th>Ejecución fallida</th><th>Causa</th><th>Corrección</th></tr>
+<tr><td>Run 46203833789 · push a <code>feature/evidencias-informes</code></td>
+<td>Log: <code>Failed to get Quality Gate status - Organization is not allowed to access data from non main branches</code>. El plan Free de SonarCloud solo analiza la rama principal y los pull requests, y el CI ejecutaba Sonar también en pushes a <code>feature/*</code>.</td>
+<td>Commit <code>bdb5471</code>: condición <code>if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'</code> en el paso de Sonar. Las ejecuciones siguientes quedaron en verde (Fig. 5), con el quality gate <b>PASSED</b> en los PR #3 y #4.</td></tr>
+<tr><td>Run de PR #2 (antecedente)</td><td>Error 429 (<i>Too Many Requests</i>) de Maven Central al descargar dependencias.</td><td>Falla transitoria de red: se reejecutó el job. La caché de Maven evita repetir esas descargas en las ejecuciones siguientes.</td></tr>
+</table>
+
+<h3>Análisis estático: SonarCloud</h3>
+<div class="dos">
+<figure style="margin:0"><img src="../capturas/u2-sonarcloud-api.png"><figcaption>Figura 7. Quality gate y métricas de <code>main</code> (API pública de SonarCloud).</figcaption></figure>
+<div>
+<p><b>Interpretación.</b> El quality gate “Sonar way” evalúa el <b>código nuevo</b>: confiabilidad, seguridad y mantenibilidad deben tener rating A, y el 100 % de los <i>security hotspots</i> debe estar revisado. Las cuatro condiciones se cumplen.</p>
+<p>Sobre todo el proyecto (588 líneas de código Java): <b>0 bugs, 0 vulnerabilidades, 0 code smells, 0 % de duplicación</b> y ratings <b>A/A/A</b>. La cobertura que informa Sonar (84,9 %) se calcula sobre <i>líneas y ramas</i> con el XML de JaCoCo; el 90,7 % de JaCoCo se mide sobre <i>instrucciones</i>. Ambas superan el 80 %.</p>
+<p>SonarCloud está conectado al repositorio (organización <code>jimy-betanzos-1</code>, proyecto <code>JIMY-BETANZOS-1_bibliotech</code>), con el <i>Automatic Analysis</i> desactivado para que el análisis lo haga el CI.</p>
+</div>
+</div>
+
+<!-- ============ 4. CONTENEDORES ============ -->
+<h1>4. Contenedores</h1>
+<table>
+<tr><th>Archivo</th><th>Etapa 1 (build)</th><th>Etapa 2 (runtime)</th><th>Por qué multi-stage</th></tr>
+<tr><td><code>backend/Dockerfile</code></td><td><code>eclipse-temurin:21-jdk</code>: copia <code>mvnw</code> y <code>pom.xml</code>, luego <code>src/</code> y ejecuta <code>./mvnw -B -DskipTests package</code> (las pruebas ya corrieron en CI).</td><td><code>eclipse-temurin:21-jre</code>: solo <code>app.jar</code>, usuario sin privilegios <code>appuser</code> (uid 1001), <code>EXPOSE 8080</code>, <code>java -XX:MaxRAMPercentage=75 -jar app.jar</code>.</td><td>La imagen final no lleva JDK, Maven ni código fuente: es más pequeña y tiene menos superficie de ataque. Además no se ejecuta como root.</td></tr>
+<tr><td><code>frontend/Dockerfile</code></td><td><code>node:22-alpine</code>: <code>npm ci</code> (capa cacheada por <code>package*.json</code>) y <code>npm run build</code>.</td><td><code>nginx:alpine</code>: sirve <code>dist/.../browser</code>. <code>nginx.conf.template</code> reemplaza <code>${BACKEND_URL}</code> al arrancar y reenvía <code>/api/</code> al backend.</td><td>Node solo se usa para compilar. En producción solo hay archivos estáticos y nginx, con cabeceras <code>nosniff</code>, <code>DENY</code> y <code>no-referrer</code>.</td></tr>
+</table>
+</section>
+
+<section>
+<div class="dos">
+<div>
+<h3 style="margin-top:0"><code>docker-compose.yml</code> y variables</h3>
+<table>
+<tr><th>Servicio</th><th>Variables (desde <code>.env</code>)</th><th>Detalle</th></tr>
+<tr><td><code>db</code> postgres:17</td><td><code>POSTGRES_DB</code>, <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code> (obligatorias con <code>:?</code>)</td><td>volumen <code>postgres_data</code>; <i>healthcheck</i> <code>pg_isready</code></td></tr>
+<tr><td><code>backend</code></td><td><code>SPRING_PROFILES_ACTIVE</code> (por defecto <code>dev</code>), <code>DB_URL=jdbc:postgresql://db:5432/${POSTGRES_DB}</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>puerto 8080; arranca solo cuando <code>db</code> está <i>healthy</i></td></tr>
+<tr><td><code>frontend</code></td><td><code>BACKEND_URL=http://backend:8080</code></td><td>puerto 4200 → 80</td></tr>
+</table>
+<p style="font-size:9pt">Al repositorio solo se sube <code>.env.example</code>, sin valores secretos. <code>.env</code> está en <code>.gitignore</code>. Si falta <code>POSTGRES_PASSWORD</code>, Compose no arranca y muestra un mensaje claro.
+<code>docker-compose.release.yml</code> levanta las mismas tres piezas a partir de las imágenes publicadas en GHCR.</p>
+</div>
+<figure style="margin-top:0"><img src="../capturas/u2-compose-ps.png"><figcaption>Figura 8. <code>docker compose up -d --build</code> y luego <code>docker compose ps</code>: los tres contenedores activos (db <i>healthy</i>).</figcaption></figure>
+</div>
+
+<!-- ============ 5. ENTREGA ============ -->
+<h1>5. Entrega continua (<code>cd.yml</code>)</h1>
+<div class="dos">
+<div>
+<p><b>Versionado.</b> Etiqueta semántica <code>v1.0.0</code> → imágenes <code>:1.0.0</code> y <code>:latest</code>. Cada push a <code>main</code> publica además <code>:main-&lt;sha7&gt;</code> para rastrear el commit exacto.
+<code>cd.yml</code> tiene dos jobs:</p>
+<ul>
+<li><b>Publicar imagen</b> (matriz backend/frontend): Buildx, login en GHCR con <code>GITHUB_TOKEN</code> (sin secretos propios) y <code>build-push-action</code> con caché <code>type=gha</code>.</li>
+<li><b>Desplegar en Render</b>: llama a los <i>Deploy Hooks</i> y verifica con <code>curl</code> por HTTPS <code>URL_PUBLICA/</code> y <code>/api/libros</code>.</li>
+</ul>
+<p>Ejecución del release <code>v1.0.0</code>: los tres jobs en verde. Los paquetes son públicos (Fig. 9) y el frontend consume el backend desplegado (Fig. 11).</p>
+</div>
+<figure style="margin-top:0"><img src="../capturas/u2-docker-pull.png"><figcaption>Figura 9. <code>docker pull</code> de las imágenes publicadas con versión 1.0.0.</figcaption></figure>
+</div>
+
+<h3>Secretos y perfiles</h3>
+<div class="dos">
+<div>
+<table>
+<tr><th>Dónde</th><th>Qué se guarda</th></tr>
+<tr><td>GitHub Secrets</td><td><code>SONAR_TOKEN</code>, <code>NVD_API_KEY</code>, <code>RENDER_DEPLOY_HOOK_BACKEND</code>, <code>RENDER_DEPLOY_HOOK_FRONTEND</code></td></tr>
+<tr><td>GitHub Variables (no secretas)</td><td><code>SONAR_PROJECT_KEY</code>, <code>SONAR_ORGANIZATION</code>, <code>URL_PUBLICA</code></td></tr>
+<tr><td>Render (env vars)</td><td><code>SPRING_PROFILES_ACTIVE=prod</code>, <code>DB_URL</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>BACKEND_URL</code>, <code>PORT</code></td></tr>
+<tr><td>Local</td><td><code>.env</code> (ignorado por git)</td></tr>
+</table>
+<p style="font-size:9pt"><b>0 secretos en el repositorio</b>: antes de cada PR se buscó la contraseña de <code>.env</code> en el árbol con <code>git grep</code>, sin resultados.
+<b>Perfiles de Spring:</b> <code>dev</code> (<code>show-sql</code> y carga <code>datos-demo.sql</code>) y <code>prod</code> (sin SQL en logs, <code>sql.init.mode=never</code> y errores sin mensaje ni traza: <code>include-message/stacktrace=never</code>). Los dos leen <code>DB_URL</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> y <code>PORT</code>.</p>
+</div>
+<figure style="margin-top:0"><img src="../capturas/u2-secretos.png"><figcaption>Figura 10. Secretos y variables de Actions (solo nombres; GitHub nunca muestra los valores).</figcaption></figure>
+</div>
+
+<h3>Estrategia de entrega elegida: <i>rolling update</i> con retroceso por versión</h3>
+<table>
+<tr><th>Estrategia</th><th>Decisión para BiblioTech</th></tr>
+<tr><td><b>Rolling</b></td><td><b>Elegida.</b> Render levanta la nueva instancia y solo le pasa tráfico cuando responde al <i>health check</i> (<code>/api/libros</code> en el backend, <code>/</code> en el frontend). Si falla, mantiene la anterior. No requiere infraestructura extra.</td></tr>
+<tr><td>Blue-green</td><td>Descartada: necesita dos entornos completos, incluida otra base de datos, lo que duplica el costo y excede el plan gratuito.</td></tr>
+<tr><td>Canary</td><td>Descartada: requiere un balanceador que reparta porcentajes de tráfico y métricas para decidir; no se justifica con el volumen de una biblioteca universitaria.</td></tr>
+</table>
+<p><b>Rollback (&lt; 5 min):</b> 1) se elige la última versión estable en <i>Packages</i> (p. ej. <code>1.0.0</code>); 2) en Render → <i>Manual Deploy → Deploy an existing image</i>
+<code>ghcr.io/jimy-betanzos-1/bibliotech-backend:1.0.0</code>, o se usa el hook con <code>&amp;imgURL=</code>; 3) se verifica <code>GET /api/libros</code>.
+La base de datos no requiere restauración porque <code>ddl-auto=update</code> solo aplica cambios aditivos. Para el código, <code>git revert</code> del merge en <code>main</code> vuelve a desplegar automáticamente.</p>
+</section>
+
+<section>
+<div class="dos">
+<figure style="margin-top:0"><img src="../capturas/u2-render-libros.png"><figcaption>Figura 11. Sistema desplegado en <code>https://bibliotech-frontend-kpnx.onrender.com/libros</code>, con datos servidos por el backend en Render.</figcaption></figure>
+<figure style="margin-top:0"><img src="../capturas/u2-https.png"><figcaption>Figura 12. HTTPS activo: 200 OK, <code>/api/libros</code> a través del proxy nginx y certificado TLS 1.3 emitido por Google Trust Services.</figcaption></figure>
+</div>
+
+<!-- ============ 6. RENDIMIENTO Y SEGURIDAD ============ -->
+<h1>6. Rendimiento y seguridad</h1>
+<h2>6.1 JMeter (<code>performance/bibliotech.jmx</code>)</h2>
+<p><b>Plan:</b> un <i>setUp Thread Group</i> crea un libro con 1 000 000 de ejemplares. Luego <b>50 usuarios concurrentes</b> (subida en 20 s, 5 iteraciones y pausa de 300 ms)
+crean cada uno un estudiante, consultan <code>GET /api/libros</code> y registran <code>POST /api/prestamos</code>. Las aserciones esperan 200 o 201.
+Se ejecutó sin interfaz contra el stack de Docker Compose: <code>jmeter -n -t performance/bibliotech.jmx -Jthreads=50 -Jrampup=20 -Jloops=5 -l ... -e -o ...</code>.</p>
+<table>
+<tr><th>Petición</th><th>Muestras</th><th>% error (antes)</th><th>% error (después)</th><th>Promedio</th><th>p90</th><th>p95</th><th>Máx.</th><th>Rendimiento</th></tr>
+<tr><td><code>GET /api/libros</code></td><td>250</td><td>0,00 %</td><td class="ok">0,00 %</td><td>11,8 ms</td><td>14,9 ms</td><td>15,0 ms</td><td>23 ms</td><td>10,7 req/s</td></tr>
+<tr><td><code>POST /api/prestamos</code></td><td>250</td><td class="ko">100,00 %</td><td class="ok">0,00 %</td><td>19,7 ms</td><td>24,0 ms</td><td>25,0 ms</td><td>39 ms</td><td>10,7 req/s</td></tr>
+<tr><td><code>POST /api/estudiantes</code></td><td>250</td><td>0,00 %</td><td class="ok">0,00 %</td><td>16,1 ms</td><td>20,0 ms</td><td>23,0 ms</td><td>29 ms</td><td>10,7 req/s</td></tr>
+<tr><td><b>Total</b></td><td>751</td><td class="ko">33,29 %</td><td class="ok">0,00 %</td><td>16,0 ms</td><td>22,0 ms</td><td>24,0 ms</td><td>67 ms</td><td><b>29,5 req/s</b></td></tr>
+</table>
+</section>
+
+<section>
+<div class="dos">
+<figure style="margin-top:0"><img src="../capturas/u2-jmeter-despues.png"><figcaption>Figura 13. Reporte HTML de JMeter después de la corrección: 751 muestras, 0 % de error y APDEX 1,000.</figcaption></figure>
+<div>
+<p><b>Hallazgo R1 y acción.</b> En la primera ejecución <code>POST /api/prestamos</code> falló en el 100 % de los casos con <b>400</b>. El plan tenía un
+<i>HTTP Header Manager</i> con <code>Content-Type: application/json</code> a nivel de todo el grupo de hilos. Por eso los parámetros <code>estudianteId</code> y <code>libroId</code>,
+que el endpoint recibe como <code>@RequestParam</code> en un formulario, llegaban como si fueran JSON y Spring no los leía.
+<b>Corrección</b> (commit <code>c673d14</code>, PR #3): el encabezado se movió solo a <code>POST /api/estudiantes</code>. El error bajó del 33,29 % al 0 %.</p>
+<p><b>Interpretación.</b> Con 50 usuarios concurrentes el p95 es de 24 ms, el máximo de 67 ms y no hay errores. El cuello de botella no está en la aplicación sino en la pausa del plan.
+En Render (plan gratuito, 0,1 CPU) el primer acceso tras la inactividad tarda unos 50 s en despertar el servicio. Es un riesgo documentado y la acción sería subir de plan para producción real.</p>
+</div>
+</div>
+
+<div class="nobreak"><h2>6.2 Escaneo de dependencias (OWASP Dependency-Check 13.0.0, <code>seguridad.yml</code>)</h2>
+<p>El escaneo se ejecuta cada lunes y también a mano, con la <code>NVD_API_KEY</code> guardada en GitHub Secrets. Analizó <b>81 dependencias (44 únicas)</b> del backend.</p>
+<table>
+<tr><th>#</th><th>Hallazgo</th><th>Severidad</th><th>Análisis</th><th>Acción</th></tr>
+<tr><td>S1</td><td>CVE-2022-31691 asociado a <code>spring-boot-devtools-4.0.8.jar</code> (CPE <code>vmware:spring_boot</code>)</td><td class="ko">CRITICAL 9,8</td>
+<td><b>Falso positivo.</b> El CVE afecta a <i>Spring Tools 4</i> para Eclipse y VS Code (edición de YAML), no a Spring Boot. Además, devtools es <code>optional</code>/<code>runtime</code> y no se empaqueta: el jar de producción contiene 72 librerías y ninguna es devtools.</td>
+<td>Supresión documentada en <code>backend/dependency-check-suppressions.xml</code>, con justificación y vencimiento 30/06/2027, usada por <code>seguridad.yml</code> (<code>-DsuppressionFile</code>). Reescaneo: 0 vulnerabilidades, 1 suprimida.</td></tr>
+<tr><td>S2</td><td>Tomcat embebido 11.0.24 (traído por el BOM de Spring Boot 4.0.8) con CVE reportados</td><td>Alta</td><td>Afecta directamente al servidor HTTP en producción (categoría OWASP A06, componentes vulnerables).</td>
+<td>Se fijó <code>&lt;tomcat.version&gt;11.0.25&lt;/tomcat.version&gt;</code> en el <code>pom.xml</code>. El escaneo actual ya no reporta Tomcat.</td></tr>
+<tr><td>S3</td><td>Dependencias desactualizadas (16 PR automáticos)</td><td>Info</td><td>Dependabot (<code>.github/dependabot.yml</code>, semanal) propone actualizaciones de Maven, npm, Actions y Docker.</td>
+<td>Se revisan una a una por PR con el CI. Los saltos mayores (Spring Boot 4.2, Node 26, Java 25) quedan pendientes de una prueba de regresión antes de fusionar.</td></tr>
+</table></div>
+<div class="dos">
+<figure><img src="../capturas/u2-dependency-check-antes.png"><figcaption>Figura 14. Antes: 1 dependencia vulnerable (S1) — run 46204571515.</figcaption></figure>
+<figure><img src="../capturas/u2-dependency-check-despues.png"><figcaption>Figura 15. Después de la acción: 0 vulnerabilidades y 1 suprimida con justificación — run 46209029831.</figcaption></figure>
+</div>
+</section>
+</body>
+</html>

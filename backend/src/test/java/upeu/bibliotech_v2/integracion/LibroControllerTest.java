@@ -88,6 +88,20 @@ class LibroControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/libros/{id} existente → 200 con el libro")
+    void obtieneLibroPorId() throws Exception {
+        // Arrange
+        when(libroService.buscarPorId(1L)).thenReturn(new Libro("978-1", "Java", "Gosling", 3));
+
+        // Act + Assert
+        mockMvc.perform(get("/api/libros/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isbn").value("978-1"))
+                .andExpect(jsonPath("$.estado").value("DISPONIBLE"));
+        verify(libroService).buscarPorId(1L);
+    }
+
+    @Test
     @DisplayName("GET /api/libros/{id} inexistente → 404")
     void libroNoEncontrado() throws Exception {
         when(libroService.buscarPorId(99L))

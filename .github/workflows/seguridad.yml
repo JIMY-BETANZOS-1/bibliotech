@@ -32,7 +32,9 @@ jobs:
         working-directory: backend
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: mvn -B org.owasp:dependency-check-maven:check "-DnvdApiKey=$NVD_API_KEY" -Dformat=HTML
+        run: >
+          mvn -B org.owasp:dependency-check-maven:check "-DnvdApiKey=$NVD_API_KEY" -Dformat=HTML
+          -DsuppressionFile=dependency-check-suppressions.xml
 
       - name: Guardar reporte
         if: always()
