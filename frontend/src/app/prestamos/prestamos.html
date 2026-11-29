@@ -1,0 +1,63 @@
+<section class="pagina">
+  <h2>Préstamos y devoluciones</h2>
+  <p class="subtitulo">Registre estudiantes, préstamos (RN-03) y devoluciones (RN-04)</p>
+
+  <div class="tarjeta">
+    <h3>Registrar estudiante</h3>
+    <form (ngSubmit)="registrarEstudiante()" novalidate>
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" data-cy="nombre" [(ngModel)]="nombre" autocomplete="off" />
+      </div>
+      <div class="campo">
+        <label for="dni">DNI</label>
+        <input id="dni" name="dni" data-cy="dni" [(ngModel)]="dni" autocomplete="off" />
+      </div>
+      <button type="submit" data-cy="registrar-estudiante" class="btn-principal">Registrar estudiante</button>
+    </form>
+    @if (mensajeEstudiante()) {
+      <p class="resultado" data-cy="mensaje-estudiante"
+         [class.correcto]="exitoEstudiante()" [class.error]="exitoEstudiante() === false">
+        {{ mensajeEstudiante() }}
+      </p>
+    }
+  </div>
+
+  <div class="tarjeta">
+    <h3>Registrar préstamo</h3>
+    <form (ngSubmit)="registrarPrestamo()" novalidate>
+      <div class="campo">
+        <label for="estudianteId">ID del estudiante</label>
+        <input id="estudianteId" name="estudianteId" data-cy="estudiante-id" type="number" [(ngModel)]="estudianteId" />
+      </div>
+      <div class="campo">
+        <label for="libroId">ID del libro</label>
+        <input id="libroId" name="libroId" data-cy="libro-id" type="number" [(ngModel)]="libroId" />
+      </div>
+      <button type="submit" data-cy="registrar-prestamo" class="btn-principal">Registrar préstamo</button>
+    </form>
+    @if (mensajePrestamo()) {
+      <p class="resultado" data-cy="mensaje-prestamo"
+         [class.correcto]="exitoPrestamo()" [class.error]="exitoPrestamo() === false">
+        {{ mensajePrestamo() }}
+      </p>
+    }
+  </div>
+
+  <div class="tarjeta">
+    <h3>Devolver libro</h3>
+    <form (ngSubmit)="devolverLibro()" novalidate>
+      <div class="campo">
+        <label for="prestamoId">ID del préstamo</label>
+        <input id="prestamoId" name="prestamoId" data-cy="prestamo-id" type="number" [(ngModel)]="prestamoId" />
+      </div>
+      <button type="submit" data-cy="devolver-libro" class="btn-secundario">Devolver libro</button>
+    </form>
+    @if (mensajeDevolucion()) {
+      <p class="resultado" data-cy="mensaje-devolucion"
+         [class.correcto]="exitoDevolucion()" [class.error]="exitoDevolucion() === false">
+        {{ mensajeDevolucion() }}
+      </p>
+    }
+  </div>
+</section>

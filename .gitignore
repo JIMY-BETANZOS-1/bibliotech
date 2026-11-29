@@ -1,6 +1,29 @@
-target/
+# Java / Spring Boot
+**/target/
+*.class
+*.log
+
+# Angular / Node
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+
+# IDE
 .idea/
 .vscode/
 *.iml
-.DS_Store
-Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+
+# Cypress
+**/cypress/videos/
+**/cypress/screenshots/
+# Reportes HTML de JMeter (se generan localmente; ver capturas en docs/capturas)
+docs/evidencias/jmeter-reporte*/

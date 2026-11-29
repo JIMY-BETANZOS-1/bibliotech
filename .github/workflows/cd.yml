@@ -1,0 +1,99 @@
+name: BiblioTech CD
+
+# Se ejecuta al integrar en main y al crear una etiqueta de versión (v1.0.0):
+# publica las imágenes en GitHub Container Registry y despliega en Render.
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Publicar imagen · ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      owner: ${{ steps.meta.outputs.owner }}
+    strategy:
+      matrix:
+        nombre: [backend, frontend]
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Calcular versión de la imagen
+        id: meta
+        shell: bash
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="main-${GITHUB_SHA::7}"
+          fi
+          echo "owner=$OWNER" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Configurar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Autenticarse en GHCR (con GITHUB_TOKEN, sin secretos propios)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar (versión y latest)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.nombre }}
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.owner }}/bibliotech-${{ matrix.nombre }}:${{ steps.meta.outputs.version }}
+            ghcr.io/${{ steps.meta.outputs.owner }}/bibliotech-${{ matrix.nombre }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  desplegar:
+    name: Desplegar en Render
+    needs: publicar
+    runs-on: ubuntu-latest
+    env:
+      HOOK_BACKEND: ${{ secrets.RENDER_DEPLOY_HOOK_BACKEND }}
+      HOOK_FRONTEND: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND }}
+    steps:
+      - name: Disparar el despliegue del backend y del frontend
+        shell: bash
+        run: |
+          if [[ -z "$HOOK_BACKEND" || -z "$HOOK_FRONTEND" ]]; then
+            echo "::error::Faltan los secretos RENDER_DEPLOY_HOOK_BACKEND y RENDER_DEPLOY_HOOK_FRONTEND"
+            exit 1
+          fi
+          VERSION="${{ needs.publicar.outputs.version }}"
+          OWNER="${{ needs.publicar.outputs.owner }}"
+          for servicio in backend frontend; do
+            if [[ "$servicio" == "backend" ]]; then HOOK="$HOOK_BACKEND"; else HOOK="$HOOK_FRONTEND"; fi
+            IMG="ghcr.io/${OWNER}/bibliotech-${servicio}:${VERSION}"
+            ENC=$(printf '%s' "$IMG" | jq -sRr @uri)
+            echo "Desplegando $IMG"
+            curl -fsS -X POST "${HOOK}&imgURL=${ENC}" > /dev/null
+          done
+
+      - name: Verificar la URL pública (HTTPS) y el backend
+        if: ${{ vars.URL_PUBLICA != '' }}
+        shell: bash
+        run: |
+          # Render puede tardar en despertar y en terminar el despliegue
+          curl -fsS --retry 12 --retry-delay 20 --retry-all-errors "${{ vars.URL_PUBLICA }}/" > /dev/null
+          curl -fsS --retry 12 --retry-delay 20 --retry-all-errors "${{ vars.URL_PUBLICA }}/api/libros"

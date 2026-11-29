@@ -1,0 +1,65 @@
+<section class="pagina">
+  <h2>Catálogo de libros</h2>
+  <p class="subtitulo">Lista de libros y registro de uno nuevo (RN-01)</p>
+
+  <form class="formulario" (ngSubmit)="registrar()" novalidate>
+    <div class="campo">
+      <label for="isbn">ISBN</label>
+      <input id="isbn" name="isbn" data-cy="isbn" [(ngModel)]="isbn" autocomplete="off" />
+    </div>
+    <div class="campo">
+      <label for="titulo">Título</label>
+      <input id="titulo" name="titulo" data-cy="titulo" [(ngModel)]="titulo" autocomplete="off" />
+    </div>
+    <div class="campo">
+      <label for="autor">Autor</label>
+      <input id="autor" name="autor" data-cy="autor" [(ngModel)]="autor" autocomplete="off" />
+    </div>
+    <div class="campo">
+      <label for="ejemplares">Ejemplares disponibles</label>
+      <input id="ejemplares" name="ejemplares" data-cy="ejemplares" type="number" [(ngModel)]="ejemplares" />
+    </div>
+    <button type="submit" data-cy="registrar-libro" class="btn-principal">Registrar libro</button>
+  </form>
+
+  @if (errores().length > 0) {
+    <ul class="errores" data-cy="errores">
+      @for (error of errores(); track error) {
+        <li>{{ error }}</li>
+      }
+    </ul>
+  }
+
+  @if (mensaje()) {
+    <p class="resultado" data-cy="mensaje" [class.correcto]="exito()" [class.error]="exito() === false">
+      {{ mensaje() }}
+    </p>
+  }
+
+  <table class="tabla" data-cy="tabla-libros">
+    <thead>
+      <tr>
+        <th>ISBN</th>
+        <th>Título</th>
+        <th>Autor</th>
+        <th>Ejemplares</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (libro of libros(); track libro.id) {
+        <tr>
+          <td>{{ libro.isbn }}</td>
+          <td>{{ libro.titulo }}</td>
+          <td>{{ libro.autor }}</td>
+          <td>{{ libro.ejemplaresDisponibles }}</td>
+          <td>{{ libro.estado }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5">No hay libros registrados.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>
