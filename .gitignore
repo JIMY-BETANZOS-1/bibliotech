@@ -25,3 +25,5 @@
 # Cypress
 **/cypress/videos/
 **/cypress/screenshots/
+# Reportes HTML de JMeter (se generan localmente; ver capturas en docs/capturas)
+docs/evidencias/jmeter-reporte*/
