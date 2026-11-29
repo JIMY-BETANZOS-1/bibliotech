@@ -1,5 +1,5 @@
 # ETAPA 1: COMPILACION CON JAVA 21
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 
 WORKDIR /app
 
@@ -11,7 +11,7 @@ COPY src/ src/
 RUN ./mvnw -B -DskipTests package
 
 # ETAPA 2: EJECUCION (solo el JRE y el jar, con un usuario sin privilegios)
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 
 WORKDIR /app
 
