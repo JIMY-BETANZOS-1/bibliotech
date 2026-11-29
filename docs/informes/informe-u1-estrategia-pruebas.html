@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe U1 · Estrategia integral de pruebas · BiblioTech</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- ============ PORTADA ============ -->
+<section class="portada">
+  <div>
+    <div class="u">UNIVERSIDAD PERUANA UNIÓN</div>
+    <div class="f">Facultad de Ingeniería y Arquitectura</div>
+    <img src="recursos/logo-upeu.png" alt="Logo UPeU">
+    <div class="ep">E.P. Ingeniería de Sistemas</div>
+    <div class="curso">PRUEBAS Y DESPLIEGUE DEL SOFTWARE</div>
+    <div class="prod">PRODUCTO ACADÉMICO · UNIDAD 1</div>
+    <div class="tit">Estrategia integral de pruebas del software — BiblioTech</div>
+  </div>
+  <table>
+    <tr><td>Estudiante</td><td>Chatta Betanzos, Jimy Alexander</td></tr>
+    <tr><td>Grupo</td><td>C7-GU</td></tr>
+    <tr><td>Docente</td><td>M.C. Ing. Dayvis Víctor Farfan Gavancho</td></tr>
+    <tr><td>Repositorio</td><td><a href="https://github.com/JIMY-BETANZOS-1/bibliotech">https://github.com/JIMY-BETANZOS-1/bibliotech</a></td></tr>
+    <tr><td>Versión evaluada</td><td>Etiqueta <code>v1.0.0</code> (rama <code>main</code>)</td></tr>
+  </table>
+  <div class="fecha">Noviembre de 2026</div>
+</section>
+
+<!-- ============ 1. ESTRATEGIA ============ -->
+<section class="salto">
+<h1>1. Estrategia de pruebas: pirámide de BiblioTech</h1>
+<p>BiblioTech (Spring Boot 4 + Java 21, Angular 22 y PostgreSQL) implementa las reglas RN-01 a RN-04 y los endpoints
+<code>/api/libros</code>, <code>/api/estudiantes</code> y <code>/api/prestamos</code>. Se añadieron las columnas <code>isbn</code> y <code>dni</code>
+(obligatorias y únicas) y las dos pantallas Angular: <b>Catálogo de libros</b> (<code>/libros</code>) y <b>Registrar préstamo</b> (<code>/prestamos</code>).
+La estrategia sigue la pirámide de pruebas: muchas pruebas rápidas y aisladas en la base, menos pruebas de integración y pocas pruebas de extremo a extremo,
+que son las más lentas y frágiles.</p>
+
+<div class="dos">
+<figure style="margin-top:0">
+<svg viewBox="0 0 400 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <polygon points="160,10 240,10 262,55 138,55" fill="#c62828"/>
+  <text x="200" y="30" text-anchor="middle" fill="#fff" font-weight="700">E2E · Cypress</text>
+  <text x="200" y="45" text-anchor="middle" fill="#fff">6 pruebas (3 flujos)</text>
+  <polygon points="136,60 264,60 286,105 114,105" fill="#ef6c00"/>
+  <text x="200" y="80" text-anchor="middle" fill="#fff" font-weight="700">API · Postman/Newman</text>
+  <text x="200" y="95" text-anchor="middle" fill="#fff">11 requests · 24 aserciones</text>
+  <polygon points="112,110 288,110 312,160 88,160" fill="#f2a900"/>
+  <text x="200" y="131" text-anchor="middle" font-weight="700">Integración Spring Boot</text>
+  <text x="200" y="147" text-anchor="middle">@WebMvcTest 15 · @SpringBootTest 6 = 21</text>
+  <polygon points="86,165 314,165 340,240 60,240" fill="#002b5c"/>
+  <text x="200" y="186" text-anchor="middle" fill="#fff" font-weight="700">Unitarias (49)</text>
+  <text x="200" y="203" text-anchor="middle" fill="#fff">JUnit 5 + AAA 10 · Camino básico 9 · Mockito 11</text>
+  <text x="200" y="220" text-anchor="middle" fill="#fff">Angular (TestBed + HttpTestingController) 19</text>
+  <text x="200" y="235" text-anchor="middle" fill="#cfd8e3" font-size="9.5">milisegundos, sin base de datos real</text>
+</svg>
+<figcaption>Figura 1. Pirámide de pruebas de BiblioTech (87 pruebas automatizadas).</figcaption>
+</figure>
+<div>
+<h3>¿Por qué esta distribución?</h3>
+<ul>
+<li><b>Base ancha (49):</b> las reglas RN-01 a RN-04 viven en validaciones y en <code>PrestamoService</code>. Se prueban aisladas (Mockito y H2), así que corren en segundos y señalan la causa exacta de un fallo.</li>
+<li><b>Integración (21):</b> comprueba lo que una prueba unitaria no ve: el mapeo HTTP→código de estado (200/201/400/404/409), la serialización JSON y las transacciones JPA reales.</li>
+<li><b>API (11 requests):</b> valida el contrato REST desde fuera, con la aplicación levantada en Docker.</li>
+<li><b>E2E (6):</b> solo los 3 flujos de negocio críticos, porque dependen del navegador y de todo el sistema y son las pruebas más costosas de mantener.</li>
+</ul>
+<p>La pirámide guía las decisiones: cada regla nueva se cubre primero con pruebas unitarias. Solo se sube de nivel cuando el riesgo está en la integración, por ejemplo un código HTTP, una restricción <code>UNIQUE</code> o la navegación.</p>
+</div>
+</div>
+
+<table>
+<tr><th>Nivel</th><th>Qué se prueba en BiblioTech</th><th>Mínimo</th><th>Implementado</th></tr>
+<tr><td>Unitarias JUnit 5 (AAA)</td><td>CP01–CP10: validaciones de RN-01 y RN-02 (válidos, inválidos y borde)</td><td>5</td><td class="ok">10</td></tr>
+<tr><td>Camino básico</td><td><code>registrarPrestamo()</code> y <code>devolverLibro()</code>: un caso por camino</td><td>2 métodos</td><td class="ok">2 métodos · 9 casos</td></tr>
+<tr><td>Mockito</td><td><code>PrestamoService</code> y servicios de registro con <code>@Mock</code>/<code>@InjectMocks</code>, <code>verify(save)</code> y <code>verify(never())</code></td><td>4</td><td class="ok">11</td></tr>
+<tr><td>Cobertura</td><td>Reporte JaCoCo; la build falla por debajo del 80 %</td><td>80 %</td><td class="ok">90,7 %</td></tr>
+<tr><td>Controlador</td><td><code>@WebMvcTest</code> + MockMvc: 200, 201, 400, 404 y 409</td><td>2</td><td class="ok">15</td></tr>
+<tr><td>Integración</td><td><code>@SpringBootTest</code> + H2: préstamo baja ejemplar, sin ejemplares se rechaza, devolver restituye</td><td>2</td><td class="ok">6</td></tr>
+<tr><td>Angular</td><td>Lista de libros, validaciones (ISBN obligatorio, ejemplares ≥ 0), <code>LibroService</code> con HttpTestingController (GET y POST)</td><td>4</td><td class="ok">19</td></tr>
+<tr><td>E2E Cypress</td><td>Flujo 1 libro · Flujo 2 estudiante · Flujo 3 préstamo/devolución</td><td>2</td><td class="ok">3 flujos · 6</td></tr>
+<tr><td>API Newman</td><td>Libros, estudiantes y préstamos con casos de error; tests de estado y de cuerpo</td><td>8</td><td class="ok">11 · 24 aserciones</td></tr>
+</table>
+
+<h3>Casos CP01–CP10 (de la tabla de la Sesión 1) convertidos a JUnit 5 con patrón AAA</h3>
+<table>
+<tr><th>Caso</th><th>Regla</th><th>Entrada</th><th>Tipo</th><th>Esperado</th></tr>
+<tr><td>CP01</td><td>RN-01</td><td>ISBN, título, autor y 3 ejemplares</td><td>Válido</td><td>sin errores</td></tr>
+<tr><td>CP02 / CP03 / CP04</td><td>RN-01</td><td>ISBN vacío / título vacío / autor nulo</td><td>Inválido</td><td>violación de restricción</td></tr>
+<tr><td>CP05</td><td>RN-01</td><td>ejemplares = −1</td><td>Inválido (borde)</td><td>violación <code>@Min(0)</code></td></tr>
+<tr><td>CP06 / CP07</td><td>RN-01</td><td>ejemplares = 0 / ejemplares &gt; 0</td><td>Borde / válido</td><td>NO DISPONIBLE / DISPONIBLE</td></tr>
+<tr><td>CP08 / CP09 / CP10</td><td>RN-02</td><td>sin DNI / sin nombre / nombre y DNI</td><td>Inválido / válido</td><td>rechazo / estado inicial ACTIVO</td></tr>
+</table>
+</section>
+
+<!-- ============ 2. CAMINO BÁSICO ============ -->
+<section>
+<h1>2. Método del camino básico</h1>
+<h2>2.1 <code>registrarPrestamo(estudianteId, libroId)</code> — RN-03</h2>
+<div class="dos">
+<div>
+<pre><span class="k">public</span> Prestamo registrarPrestamo(Long estudianteId, Long libroId) {
+  Libro libro = libroRepository.findById(libroId).orElse(<span class="k">null</span>); <span class="c">// 1</span>
+  <span class="k">if</span> (libro == <span class="k">null</span>)                                         <span class="c">// 2 D1</span>
+    <span class="k">throw new</span> RecursoNoEncontradoException(<span class="c">"El libro no existe"</span>); <span class="c">// 3</span>
+  <span class="k">if</span> (libro.getEjemplaresDisponibles() &lt;= 0)                  <span class="c">// 4 D2</span>
+    <span class="k">throw new</span> ReglaNegocioException(<span class="c">"No hay ejemplares..."</span>); <span class="c">// 5</span>
+  Estudiante e = estudianteRepository.findById(estudianteId)
+      .orElseThrow(() -&gt; <span class="k">new</span> RecursoNoEncontrado...);  <span class="c">// 6 D5, 7</span>
+  <span class="k">if</span> (!Estudiante.ACTIVO.equals(e.getEstado()))               <span class="c">// 8 D3</span>
+    <span class="k">throw new</span> ReglaNegocioException(<span class="c">"...no está activo"</span>);  <span class="c">// 9</span>
+  <span class="k">long</span> activos = prestamoRepository
+      .countByEstudianteIdAndEstado(estudianteId, ACTIVO);
+  <span class="k">if</span> (activos &gt;= MAXIMO_PRESTAMOS_ACTIVOS)                   <span class="c">// 10 D4</span>
+    <span class="k">throw new</span> ReglaNegocioException(<span class="c">"...3 préstamos"</span>);      <span class="c">// 11</span>
+  libro.setEjemplaresDisponibles(libro.getEjemplaresDisponibles()-1);
+  libroRepository.save(libro);                                  <span class="c">// 12</span>
+  <span class="k">return</span> prestamoRepository.save(<span class="k">new</span> Prestamo(e, libro, ..., ACTIVO));
+}                                                               <span class="c">// 13</span></pre>
+<p style="font-size:9pt"><b>Decisiones.</b> El enunciado define D1 a D4. Al analizar el código aparece una quinta decisión
+implícita, <b>D5 ¿el estudiante existe?</b>, en el <code>orElseThrow</code>. Se incluye en el grafo para que coincida con el código real.</p>
+</div>
+<figure style="margin:0">
+<svg viewBox="-60 0 460 420" width="92%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+  <defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#444"/></marker></defs>
+  <g stroke="#444" stroke-width="1.3" fill="none" marker-end="url(#a)">
+    <line x1="110" y1="34" x2="110" y2="61"/><line x1="110" y1="89" x2="110" y2="116"/><line x1="110" y1="144" x2="110" y2="171"/>
+    <line x1="110" y1="199" x2="110" y2="226"/><line x1="110" y1="254" x2="110" y2="281"/><line x1="110" y1="309" x2="110" y2="336"/>
+    <line x1="110" y1="364" x2="110" y2="391"/>
+    <line x1="124" y1="75" x2="256" y2="75"/><line x1="124" y1="130" x2="256" y2="130"/><line x1="124" y1="185" x2="256" y2="185"/>
+    <line x1="124" y1="240" x2="256" y2="240"/><line x1="124" y1="295" x2="256" y2="295"/>
+    <path d="M284,75 H340 V405 H126"/><path d="M284,130 H340"/><path d="M284,185 H340"/><path d="M284,240 H340"/><path d="M284,295 H340"/>
+  </g>
+  <g font-size="9" fill="#1a7f37"><text x="114" y="51">sí</text><text x="114" y="106">sí</text><text x="114" y="161">sí</text><text x="114" y="216">sí</text><text x="114" y="271">sí</text></g>
+  <g font-size="9" fill="#c62828"><text x="180" y="71">no</text><text x="180" y="126">no</text><text x="180" y="181">no</text><text x="180" y="236">no</text><text x="180" y="291">no</text></g>
+  <g stroke="#002b5c" stroke-width="1.4">
+    <circle cx="110" cy="20" r="14" fill="#fff"/><circle cx="110" cy="75" r="14" fill="#f2a900"/><circle cx="110" cy="130" r="14" fill="#f2a900"/>
+    <circle cx="110" cy="185" r="14" fill="#f2a900"/><circle cx="110" cy="240" r="14" fill="#f2a900"/><circle cx="110" cy="295" r="14" fill="#f2a900"/>
+    <circle cx="110" cy="350" r="14" fill="#fff"/><circle cx="110" cy="405" r="14" fill="#002b5c"/>
+    <circle cx="270" cy="75" r="14" fill="#ffe0e0"/><circle cx="270" cy="130" r="14" fill="#ffe0e0"/><circle cx="270" cy="185" r="14" fill="#ffe0e0"/>
+    <circle cx="270" cy="240" r="14" fill="#ffe0e0"/><circle cx="270" cy="295" r="14" fill="#ffe0e0"/>
+  </g>
+  <g text-anchor="middle" font-weight="700" font-size="10.5">
+    <text x="110" y="24">1</text><text x="110" y="79">2</text><text x="110" y="134">4</text><text x="110" y="189">6</text><text x="110" y="244">8</text>
+    <text x="110" y="299">10</text><text x="110" y="354">12</text><text x="110" y="409" fill="#fff">13</text>
+    <text x="270" y="79">3</text><text x="270" y="134">5</text><text x="270" y="189">7</text><text x="270" y="244">9</text><text x="270" y="299">11</text>
+  </g>
+  <g text-anchor="end" font-size="9.5">
+    <text x="90" y="24">buscar libro</text><text x="90" y="79">D1 ¿libro existe?</text><text x="90" y="134">D2 ¿ejemplares &gt; 0?</text>
+    <text x="90" y="189">D5 ¿estudiante existe?</text><text x="90" y="244">D3 ¿estudiante ACTIVO?</text><text x="90" y="299">D4 ¿activos &lt; 3?</text>
+    <text x="90" y="347">ejemplares − 1,</text><text x="90" y="359">guardar préstamo</text><text x="90" y="409">fin</text>
+  </g>
+  <g font-size="8.5" fill="#c62828">
+    <text x="270" y="98" text-anchor="middle">404</text><text x="270" y="153" text-anchor="middle">409</text><text x="270" y="208" text-anchor="middle">404</text>
+    <text x="270" y="263" text-anchor="middle">409</text><text x="270" y="318" text-anchor="middle">409</text>
+  </g>
+</svg>
+<figcaption>Figura 2. Grafo de flujo de <code>registrarPrestamo()</code> (13 nodos, 17 aristas).</figcaption>
+</figure>
+</div>
+
+<p><b>Complejidad ciclomática:</b> V(G) = A − N + 2 = 17 − 13 + 2 = <b>6</b> · V(G) = P + 1 = 5 nodos predicado (2, 4, 6, 8, 10) + 1 = <b>6</b> ·
+regiones del grafo = <b>6</b>. Con solo las cuatro decisiones del enunciado se obtendría 4 + 1 = 5; el sexto camino corresponde a D5.</p>
+<table>
+<tr><th>Camino independiente</th><th>Recorrido</th><th>Caso JUnit (<code>CaminoBasicoRegistrarPrestamoTest</code>)</th><th>Datos</th><th>Resultado esperado</th></tr>
+<tr><td>C1</td><td>1-2-3-13</td><td>CB-R1 <code>camino1LibroNoExiste</code></td><td>libroId inexistente</td><td>RecursoNoEncontradoException (404)</td></tr>
+<tr><td>C2</td><td>1-2-4-5-13</td><td>CB-R2 <code>camino2SinEjemplares</code></td><td>ejemplares = 0</td><td>ReglaNegocioException (409)</td></tr>
+<tr><td>C3</td><td>1-2-4-6-7-13</td><td>CB-R6 <code>estudianteNoExiste</code></td><td>estudianteId inexistente</td><td>RecursoNoEncontradoException (404)</td></tr>
+<tr><td>C4</td><td>1-2-4-6-8-9-13</td><td>CB-R3 <code>camino3EstudianteInactivo</code></td><td>estado INACTIVO</td><td>ReglaNegocioException (409)</td></tr>
+<tr><td>C5</td><td>1-2-4-6-8-10-11-13</td><td>CB-R4 <code>camino4LimiteDePrestamos</code></td><td>3 préstamos activos</td><td>ReglaNegocioException (409)</td></tr>
+<tr><td>C6</td><td>1-2-4-6-8-10-12-13</td><td>CB-R5 <code>camino5PrestamoExitoso</code></td><td>todo válido, 2 activos</td><td>préstamo ACTIVO y ejemplares − 1</td></tr>
+</table>
+
+<h2>2.2 <code>devolverLibro(prestamoId)</code> — RN-04</h2>
+<div class="dos">
+<div>
+<pre><span class="k">public</span> Prestamo devolverLibro(Long prestamoId) {
+  Prestamo p = prestamoRepository.findById(prestamoId).orElse(<span class="k">null</span>); <span class="c">// 1</span>
+  <span class="k">if</span> (p == <span class="k">null</span>)                                    <span class="c">// 2 D1</span>
+    <span class="k">throw new</span> RecursoNoEncontradoException(...);       <span class="c">// 3</span>
+  <span class="k">if</span> (!ACTIVO.equals(p.getEstado()))                 <span class="c">// 4 D2</span>
+    <span class="k">throw new</span> ReglaNegocioException(<span class="c">"...ya fue devuelto"</span>); <span class="c">// 5</span>
+  Libro libro = p.getLibro();
+  libro.setEjemplaresDisponibles(libro.getEjemplaresDisponibles()+1);
+  libroRepository.save(libro);
+  p.setEstado(DEVUELTO);
+  <span class="k">return</span> prestamoRepository.save(p);                  <span class="c">// 6</span>
+}                                                      <span class="c">// 7</span></pre>
+<p style="font-size:9pt">Decisiones identificadas a partir de RN-04: <b>D1</b> ¿el préstamo existe? y <b>D2</b> ¿está ACTIVO?</p>
+</div>
+<figure style="margin:0">
+<svg viewBox="-60 0 440 215" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+  <g stroke="#444" stroke-width="1.3" fill="none" marker-end="url(#a)">
+    <line x1="110" y1="34" x2="110" y2="61"/><line x1="110" y1="89" x2="110" y2="116"/><line x1="110" y1="144" x2="110" y2="171"/>
+    <line x1="124" y1="75" x2="256" y2="75"/><line x1="124" y1="130" x2="256" y2="130"/>
+    <path d="M284,75 H330 V199 H124"/><path d="M284,130 H330"/>
+  </g>
+  <g font-size="9" fill="#1a7f37"><text x="114" y="51">sí</text><text x="114" y="106">sí</text></g>
+  <g font-size="9" fill="#c62828"><text x="180" y="71">no</text><text x="180" y="126">no</text></g>
+  <g stroke="#002b5c" stroke-width="1.4">
+    <circle cx="110" cy="20" r="14" fill="#fff"/><circle cx="110" cy="75" r="14" fill="#f2a900"/><circle cx="110" cy="130" r="14" fill="#f2a900"/>
+    <circle cx="110" cy="185" r="14" fill="#fff"/><circle cx="270" cy="75" r="14" fill="#ffe0e0"/><circle cx="270" cy="130" r="14" fill="#ffe0e0"/>
+    <circle cx="110" cy="199" r="0"/>
+  </g>
+  <g text-anchor="middle" font-weight="700" font-size="10.5">
+    <text x="110" y="24">1</text><text x="110" y="79">2</text><text x="110" y="134">4</text><text x="110" y="189">6</text>
+    <text x="270" y="79">3</text><text x="270" y="134">5</text>
+  </g>
+  <circle cx="110" cy="205" r="0"/>
+  <g text-anchor="end" font-size="9.5">
+    <text x="90" y="24">buscar préstamo</text><text x="90" y="79">D1 ¿préstamo existe?</text><text x="90" y="134">D2 ¿estado ACTIVO?</text>
+    <text x="90" y="183">ejemplares + 1, DEVUELTO</text><text x="90" y="195">→ 7 fin</text>
+  </g>
+  <g font-size="8.5" fill="#c62828" text-anchor="middle"><text x="270" y="98">404</text><text x="270" y="153">409</text></g>
+</svg>
+<figcaption>Figura 3. Grafo de <code>devolverLibro()</code> (7 nodos, 8 aristas; los nodos 3, 5 y 6 terminan en el nodo 7).</figcaption>
+</figure>
+</div>
+<p><b>V(G)</b> = 8 − 7 + 2 = <b>3</b> · P + 1 = 2 + 1 = <b>3</b> · regiones = <b>3</b>.</p>
+<h3>Caminos independientes y casos de <code>devolverLibro()</code></h3>
+<table>
+<tr><th>Camino</th><th>Recorrido</th><th>Caso JUnit (<code>CaminoBasicoDevolverLibroTest</code>)</th><th>Resultado esperado</th></tr>
+<tr><td>C1</td><td>1-2-3-7</td><td>CB-D1 <code>camino1PrestamoNoExiste</code></td><td>RecursoNoEncontradoException (404)</td></tr>
+<tr><td>C2</td><td>1-2-4-5-7</td><td>CB-D2 <code>camino2PrestamoYaDevuelto</code></td><td>ReglaNegocioException (409)</td></tr>
+<tr><td>C3</td><td>1-2-4-6-7</td><td>CB-D3 <code>camino3DevolucionExitosa</code></td><td>estado DEVUELTO y ejemplares + 1</td></tr>
+</table>
+</section>
+
+<!-- ============ 3. RESULTADOS ============ -->
+<section>
+<h1>3. Resultados por nivel</h1>
+<table>
+<tr><th>Nivel</th><th>Cantidad</th><th>Herramienta</th><th>Comando</th><th>Resultado</th><th>Evidencia</th></tr>
+<tr><td>Unitarias + camino básico</td><td>19</td><td>JUnit 5</td><td rowspan="4"><code>mvn verify</code></td><td class="ok">19/19 OK</td><td rowspan="4">Fig. 4</td></tr>
+<tr><td>Dobles de prueba</td><td>11</td><td>Mockito 5</td><td class="ok">11/11 OK</td></tr>
+<tr><td>Controlador</td><td>15</td><td>@WebMvcTest + MockMvc</td><td class="ok">15/15 OK</td></tr>
+<tr><td>Integración</td><td>6</td><td>@SpringBootTest + H2</td><td class="ok">6/6 OK</td></tr>
+<tr><td>Frontend</td><td>19</td><td>Angular TestBed, Vitest</td><td><code>ng test --watch=false --coverage</code></td><td class="ok">19/19 OK</td><td>Fig. 5</td></tr>
+<tr><td>E2E</td><td>6 (3 flujos)</td><td>Cypress 16</td><td><code>npx cypress run</code></td><td class="ok">6/6 OK</td><td>Fig. 6</td></tr>
+<tr><td>API</td><td>11 req · 24 aserc.</td><td>Postman / Newman 6</td><td><code>newman run postman/coleccion.json</code></td><td class="ok">0 fallos</td><td>Fig. 7</td></tr>
+</table>
+
+<h3>Dobles de prueba con Mockito (fragmento de <code>PrestamoServiceMockitoTest</code>)</h3>
+<pre>@ExtendWith(MockitoExtension.class)  ·  @Mock LibroRepository, EstudianteRepository, PrestamoRepository  ·  @InjectMocks PrestamoService
+<span class="k">void</span> rechazaSinEjemplares() {
+    when(libroRepository.findById(1L)).thenReturn(Optional.of(<span class="k">new</span> Libro(<span class="c">"978-1"</span>, <span class="c">"Java"</span>, <span class="c">"Gosling"</span>, 0)));   <span class="c">// Arrange</span>
+    assertThrows(ReglaNegocioException.class, () -&gt; prestamoService.registrarPrestamo(1L, 1L));        <span class="c">// Act + Assert</span>
+    verify(libroRepository, never()).save(any(Libro.class));                                            <span class="c">// interacción</span>
+    verify(prestamoRepository, never()).save(any(Prestamo.class));
+}</pre>
+<p style="font-size:9pt">El caso exitoso usa <code>verify(libroRepository).save(...)</code> y <code>verify(prestamoRepository).save(...)</code>. Los rechazos (sin ejemplares, estudiante INACTIVO,
+límite de 3, préstamo ya devuelto) verifican con <code>never()</code> que no se escribe nada. Ninguna de estas pruebas usa la base de datos real.</p>
+
+<figure>
+<img src="../capturas/u1-mvn-verify.png" style="width:84%">
+<figcaption>Figura 4. <code>mvn verify</code>: 51 pruebas del backend en verde, verificación de cobertura JaCoCo superada y BUILD SUCCESS.</figcaption>
+</figure>
+<figure>
+<img src="../capturas/u1-ng-test.png" style="width:68%">
+<figcaption>Figura 5. <code>ng test --watch=false --coverage</code>: 5 archivos y 19 pruebas Angular en verde (en Angular 22 la opción es <code>--coverage</code>; <code>--code-coverage</code> ya no existe).</figcaption>
+</figure>
+</section>
+
+<section>
+<div class="dos">
+<figure style="margin-top:0">
+<img src="../capturas/u1-cypress.png">
+<figcaption>Figura 6. <code>npx cypress run</code> con la app levantada en Docker: 3 flujos y 6 pruebas en verde.</figcaption>
+</figure>
+<figure style="margin-top:0">
+<img src="../capturas/u1-newman-reporte.png">
+<figcaption>Figura 7. Reporte de Newman: 11 requests, 24 aserciones y 0 fallos.</figcaption>
+</figure>
+</div>
+<table>
+<tr><th>Flujo Cypress</th><th>Pruebas</th><th>Pantalla</th></tr>
+<tr><td>1 · Registrar un libro y verlo en la lista</td><td>registra un libro y aparece en el catálogo · muestra los errores si falta el ISBN</td><td>/libros</td></tr>
+<tr><td>2 · Registrar un estudiante</td><td>registra un estudiante nuevo y queda ACTIVO · rechaza un DNI repetido con el mensaje del backend</td><td>/prestamos</td></tr>
+<tr><td>3 · Prestar un libro y ver bajar sus ejemplares</td><td>el préstamo baja un ejemplar y la devolución lo restituye · un libro sin ejemplares no se puede prestar (RN-03)</td><td>/prestamos</td></tr>
+</table>
+<div class="dos">
+<figure><img src="../capturas/u1-app-libros.png"><figcaption>Figura 8. Pantalla 1: Catálogo de libros (<code>/libros</code>).</figcaption></figure>
+<figure><img src="../capturas/u1-app-prestamos.png"><figcaption>Figura 9. Pantalla 2: Registrar préstamo (<code>/prestamos</code>).</figcaption></figure>
+</div>
+
+<!-- ============ 4. COBERTURA ============ -->
+<h1>4. Cobertura (JaCoCo)</h1>
+<figure>
+<img src="../capturas/u1-jacoco-resumen.png" style="width:88%">
+<figcaption>Figura 10. Reporte JaCoCo por paquete: 90 % de instrucciones (518 de 571) y 100 % de ramas (18 de 18).</figcaption>
+</figure>
+<p>La regla de <code>jacoco-maven-plugin</code> (<code>check</code>, contador INSTRUCTION, mínimo 0,80) hace fallar <code>mvn verify</code> si la cobertura baja del 80 %.
+Los paquetes <code>service</code>, <code>controller</code>, <code>exception</code> y <code>dto</code> están al 100 %; las cuatro reglas de negocio tienen todas sus ramas cubiertas.</p>
+</section>
+
+<section>
+<figure style="margin-top:0">
+<img src="../capturas/u1-jacoco-model.png" style="width:72%">
+<figcaption>Figura 11. Detalle del paquete <code>model</code>, que es el de menor cobertura.</figcaption>
+</figure>
+<table>
+<tr><th>Clase con menor cobertura</th><th>Cobertura</th><th>Qué no está cubierto</th><th>Análisis y acción</th></tr>
+<tr><td><code>BibliotechV2Application</code></td><td>37 %</td><td>método <code>main()</code></td><td>Solo arranca Spring; las pruebas levantan el contexto con <code>@SpringBootTest</code> sin pasar por <code>main</code>. Riesgo nulo, se acepta.</td></tr>
+<tr><td><code>Estudiante</code></td><td>62 %</td><td><code>setId, setNombre, setDni, setEstado</code></td><td rowspan="3">Son setters que solo usa Hibernate al hidratar entidades. Los valores se fijan por constructor y se verifican con los getters. No se crean pruebas artificiales solo para subir el número.</td></tr>
+<tr><td><code>Prestamo</code></td><td>69 %</td><td><code>setId, setEstudiante, setLibro, setFechaPrestamo</code></td></tr>
+<tr><td><code>Libro</code></td><td>73 %</td><td><code>setId, setIsbn, setTitulo, setAutor</code></td></tr>
+<tr><td><code>LibroController</code></td><td>80 % → <b class="ok">100 %</b></td><td><code>obtener(Long)</code></td><td><b>Mejora aplicada.</b> El único caso de <code>GET /api/libros/{id}</code> era el 404. Cuando la llamada lanza una excepción, JaCoCo no marca la línea como cubierta. Se agregó la prueba <code>obtieneLibroPorId</code> (200). Total: 89,8 % → 90,7 %.</td></tr>
+</table>
+<p><b>Cómo se llegó al 80 %+.</b> El 100 % de <code>PrestamoService</code> se obtuvo combinando las pruebas de camino básico (un caso por camino) con las de Mockito (verificación de interacciones).
+El 100 % de <code>GlobalExceptionHandler</code> se obtuvo con pruebas <code>@WebMvcTest</code> dedicadas a cada código de error: JSON ilegible (400), id no numérico (400), recurso inexistente (404) y regla violada (409).</p>
+
+<!-- ============ 5. HALLAZGOS ============ -->
+<h1>5. Hallazgos</h1>
+<table>
+<tr><th>#</th><th>Defecto o riesgo detectado</th><th>Cómo se detectó</th><th>Corrección</th></tr>
+<tr><td>H1</td><td>Una regla de negocio violada (sin ejemplares, estudiante inexistente) respondía <b>HTTP 500</b> (error genérico del servidor) en lugar de un error de negocio controlado.</td>
+<td>Pruebas <code>@WebMvcTest</code> <code>prestamoRechazadoPorRegla</code> y <code>prestamoEstudianteInexistente</code> (“→ 409 / 404, ya no es 500”).</td>
+<td><code>GlobalExceptionHandler</code> traduce <code>ReglaNegocioException</code> → 409, <code>RecursoNoEncontradoException</code> → 404 y validaciones → 400, con un cuerpo uniforme sin traza (<code>server.error.include-stacktrace=never</code>).</td></tr>
+<tr><td>H2</td><td><b>Riesgo:</b> ISBN o DNI duplicados (RN-01 y RN-02 exigen unicidad). Si solo dependiera de la base de datos, un duplicado terminaría en un error de integridad no controlado.</td>
+<td>Análisis de RN-01/RN-02 y casos de unicidad: Mockito <code>rechazaIsbnRepetido</code> y <code>rechazaDniRepetido</code>, integración <code>unicidadYNoEncontrado</code> y Newman.</td>
+<td>Doble barrera: validación en el servicio, que responde 409 con un mensaje claro, y restricción <code>UNIQUE</code> en <code>isbn</code> y <code>dni</code>. Verificado también en producción: un duplicado devuelve 409.</td></tr>
+<tr><td>H3</td><td>La suite E2E no era reproducible: <code>npm ci</code> fallaba en <code>e2e/</code> porque faltaba <code>package-lock.json</code>.</td>
+<td>Al ejecutar <code>cd e2e; npm ci</code> en una máquina limpia (error EUSAGE).</td>
+<td>Se generó y versionó <code>e2e/package-lock.json</code> (commit <code>0f1d6ca</code>, PR #3). Ahora <code>npx cypress run</code> usa versiones fijas.</td></tr>
+<tr><td>H4</td><td><b>Riesgo:</b> baja cobertura de ramas en las plantillas Angular (<code>libros.html</code> 16,7 %, <code>prestamos.html</code> 18,8 %), en los bloques <code>@if</code> de mensajes de error.</td>
+<td>Reporte de cobertura v8 de <code>ng test --coverage</code> (Fig. 5).</td>
+<td>Esos mensajes se verifican en los flujos Cypress, por ejemplo “muestra los errores si falta el ISBN” y “rechaza un DNI repetido”. Queda documentado como riesgo aceptado del nivel unitario.</td></tr>
+</table>
+<p class="nota"><b>Reproducir:</b> <code>cd backend; mvn test</code> · <code>mvn verify</code> · <code>cd frontend; npx ng test --watch=false --coverage</code> ·
+<code>docker compose up -d --build</code> y luego <code>cd e2e; npx cypress run</code> · <code>newman run postman/coleccion.json -e postman/entorno.json</code>.
+Logs completos en <code>docs/evidencias/</code> y capturas en <code>docs/capturas/</code>.</p>
+</section>
+</body>
+</html>
