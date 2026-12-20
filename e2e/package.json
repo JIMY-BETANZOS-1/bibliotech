@@ -8,7 +8,7 @@
     "test": "cypress run"
   },
   "devDependencies": {
-    "cypress": "^16.1.0",
+    "cypress": "^16.6.0",
     "typescript": "~6.0.2"
   }
 }
